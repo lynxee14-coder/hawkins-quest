@@ -1,0 +1,18 @@
+{
+  "name": "hawkins-quest",
+  "version": "1.0.0",
+  "description": "Interactive birthday quest inspired by Stranger Things",
+  "main": "index.html",
+  "scripts": {
+    "start": "open index.html"
+  },
+  "keywords": [
+    "quest",
+    "game",
+    "birthday",
+    "stranger-things",
+    "interactive"
+  ],
+  "author": "Anonymous",
+  "license": "MIT"
+}

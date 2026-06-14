@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hawkins Lab Terminal - Арамчик</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #050508;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 1rem;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .hl-root {
+    background: #0a0a0f;
+    border-radius: 12px;
+    padding: 2rem;
+    color: #e0e0e0;
+    width: 100%;
+    max-width: 520px;
+    border: 1px solid #1a1a2e;
+    position: relative;
+    overflow: hidden;
+  }
+  .hl-root::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: #d32f2f;
+  }
+  .scanline {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    border-radius: 12px;
+  }
+
+  .header { text-align: center; margin-bottom: 1.5rem; position: relative; z-index: 1; }
+  .logo { font-size: 11px; color: #d32f2f; letter-spacing: 4px; text-transform: uppercase; margin-bottom: 4px; }
+  .title { font-size: 18px; color: #ff5252; letter-spacing: 2px; text-shadow: 0 0 8px rgba(211,47,47,0.5); }
+
+  hr.divider { border: none; border-top: 1px solid #d32f2f33; margin: 1rem 0; }
+
+  .progress-bar { height: 3px; background: #1a1a2e; border-radius: 2px; margin-bottom: 1.5rem; overflow: hidden; }
+  .progress-fill { height: 100%; background: #d32f2f; transition: width 0.5s ease; }
+
+  .clue-box {
+    background: #0d0d1a;
+    border: 1px solid #1e1e3a;
+    border-radius: 6px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .clue-label { font-size: 10px; color: #d32f2f; letter-spacing: 3px; margin-bottom: 8px; }
+  .clue-text { font-size: 15px; color: #b0b0cc; line-height: 1.8; }
+  .clue-text .highlight { color: #ff5252; font-weight: bold; }
+
+  .password-display {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin: 1.5rem 0;
+    flex-wrap: wrap;
+  }
+  .letter-slot {
+    width: 50px;
+    height: 58px;
+    border: 1.5px solid #333;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: bold;
+    color: #ff5252;
+    background: #0d0d1a;
+    text-shadow: 0 0 10px rgba(255,82,82,0.6);
+    transition: border-color 0.3s;
+  }
+  .letter-slot.filled { border-color: #d32f2f; }
+  .letter-slot.empty-active { border-color: #555; border-style: dashed; }
+
+  .input-row {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+    margin-bottom: 10px;
+  }
+  .input-row input {
+    flex: 1;
+    background: #0d0d1a;
+    border: 1px solid #333;
+    border-radius: 6px;
+    color: #e0e0e0;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 18px;
+    padding: 14px 16px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    min-height: 52px;
+  }
+  .input-row input:focus {
+    outline: none;
+    border-color: #d32f2f;
+    box-shadow: 0 0 8px rgba(211,47,47,0.3);
+  }
+
+  .btn {
+    background: #d32f2f;
+    border: none;
+    border-radius: 6px;
+    color: white;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    padding: 14px 24px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    min-height: 52px;
+    min-width: 110px;
+    transition: background 0.2s;
+    font-weight: bold;
+  }
+  .btn:hover { background: #b71c1c; }
+  .btn:active { transform: scale(0.97); }
+
+  .status {
+    font-size: 12px;
+    color: #555;
+    text-align: center;
+    letter-spacing: 1px;
+    min-height: 18px;
+  }
+  .status.error { color: #ff5252; }
+  .status.success { color: #4caf50; text-shadow: 0 0 6px rgba(76,175,80,0.4); }
+
+  .flicker { animation: flicker 4s infinite; }
+  @keyframes flicker {
+    0%,95%,100% { opacity: 1; }
+    96% { opacity: 0.7; }
+    97% { opacity: 1; }
+    98% { opacity: 0.6; }
+  }
+
+  .win-screen { text-align: center; padding: 2rem 0; display: none; position: relative; z-index: 10; }
+  .win-screen.show { display: block; }
+  .win-title { font-size: 24px; color: #4caf50; letter-spacing: 3px; text-shadow: 0 0 12px rgba(76,175,80,0.5); margin-bottom: 1.5rem; }
+  .win-sub { font-size: 14px; color: #888; margin-bottom: 1.5rem; line-height: 2; }
+  .win-sub span { color: #ff5252; }
+  .win-sub .name { color: #ffd54f; font-size: 16px; }
+  .win-sub .gift { color: #ffd54f; font-size: 16px; margin-top: 1rem; }
+
+  @media (max-width: 600px) {
+    .hl-root { padding: 1.5rem; max-width: 100%; }
+    .title { font-size: 16px; }
+    .clue-text { font-size: 14px; }
+    .letter-slot { width: 44px; height: 52px; font-size: 20px; }
+    .btn { font-size: 13px; min-width: 100px; }
+  }
+</style>
+</head>
+<body>
+<div class="hl-root">
+  <div class="scanline"></div>
+
+  <div class="header flicker">
+    <div class="logo">Hawkins National Laboratory</div>
+    <div class="title">◈ SECURE TERMINAL v1.0 ◈</div>
+  </div>
+
+  <hr class="divider">
+
+  <div id="gameArea">
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+    </div>
+
+    <div class="clue-box" id="clueBox">
+      <div class="clue-label">▸ SIGNAL INTERCEPTED — CLUE <span id="clueNum">1</span>/<span id="clueTotal">5</span></div>
+      <div class="clue-text" id="clueText"></div>
+    </div>
+
+    <div class="password-display" id="passwordDisplay"></div>
+
+    <div class="input-row">
+      <input type="text" id="letterInput" maxlength="1" placeholder="Буква" autocomplete="off" />
+      <button class="btn" onclick="checkLetter()">TRANSMIT</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="win-screen" id="winScreen">
+    <div class="win-title">✓ PORTAL SEALED</div>
+    <div class="win-sub">
+      Демогоргон побеждён.<br>
+      Другой мир закрыт.<br><br>
+      <span>С ДНЁМ РОЖДЕНИЯ, </span><span class="name">АРАМЧИК</span><span>!</span><br><br>
+      <span class="gift">🎁 Твой подарок ждёт тебя<br>на кухне, на столе</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// КВЕСТ ДЛЯ АРАМЧИКА
+// ============================================================
+const clues = [
+  {
+    text: 'Сигнал из Другого мира. Демогоргон спрятал первую букву в месте, где ночь <span class="highlight">приходит раньше всех</span> — в спальне старшего брата. Загляни под кровать <span class="highlight">вдруг там что то найдешь</span>.',
+    answer: 'F'
+  },
+  {
+    text: 'Уровень 2. Буква скрыта там, где твоя семья <span class="highlight">хранит холод</span> и <span class="highlight">свет горит сам</span>. Загляни в  <span class="highlight">это хранилище благ</span> и поищи что-то.',
+    answer: 'O'
+  },
+  {
+    text: 'Портал открывается. Третья буква спрятана <span class="highlight">выше всех</span> в доме, где <span class="highlight">небо видно без стекла</span>. Проверь то место <span class="highlight"> где твой папа находится </span>. когда как бы дома <span class="highlight"> Но дома его нету',
+    answer: 'R'
+  },
+  {
+    text: 'Демогоргон оставил след. Четвёртая буква ждёт там, где ты <span class="highlight">чистишь зубы</span> и видишь своё <span class="highlight">отражение</span>. Она спрятана <span class="highlight"> под зеркалом</span> в туалете.',
+    answer: 'T'
+  },
+  {
+    text: 'Финальный сигнал! Представь , что демогоргоны <span class="highlight"> охватили город! </span>. Где ты будешь прятаться <span class="highlight"> если покидать дом нельзя</span>.',
+    answer: 'N'
+  }
+];
+// ============================================================
+
+const password = clues.map(c => c.answer);
+let currentClue = 0;
+let found = [];
+
+// Звук через Web Audio API
+function beep(success) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.value = success ? 880 : 220;
+    osc.type = success ? 'sine' : 'sawtooth';
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (success ? 0.4 : 0.3));
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.4);
+  } catch(e) {}
+}
+
+function renderSlots() {
+  const d = document.getElementById('passwordDisplay');
+  d.innerHTML = '';
+  password.forEach((_, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'letter-slot ' + (i < found.length ? 'filled' : (i === found.length ? 'empty-active' : ''));
+    slot.textContent = i < found.length ? found[i] : '·';
+    d.appendChild(slot);
+  });
+}
+
+function showClue() {
+  document.getElementById('clueNum').textContent = currentClue + 1;
+  document.getElementById('clueTotal').textContent = clues.length;
+  document.getElementById('clueText').innerHTML = clues[currentClue].text;
+  document.getElementById('progressFill').style.width = (currentClue / clues.length * 100) + '%';
+  document.getElementById('status').textContent = '';
+  document.getElementById('status').className = 'status';
+  const inp = document.getElementById('letterInput');
+  inp.value = '';
+  setTimeout(() => inp.focus(), 100);
+  renderSlots();
+}
+
+function checkLetter() {
+  const input = document.getElementById('letterInput').value.trim().toUpperCase();
+  const status = document.getElementById('status');
+  if (!input) return;
+
+  if (input === clues[currentClue].answer.toUpperCase()) {
+    found.push(input);
+    renderSlots();
+    beep(true);
+
+    if (currentClue === clues.length - 1) {
+      document.getElementById('progressFill').style.width = '100%';
+      setTimeout(() => {
+        document.getElementById('gameArea').style.display = 'none';
+        document.getElementById('winScreen').classList.add('show');
+      }, 700);
+    } else {
+      status.textContent = '✓ SIGNAL CONFIRMED — NEXT CLUE INCOMING';
+      status.className = 'status success';
+      currentClue++;
+      setTimeout(showClue, 1300);
+    }
+  } else {
+    beep(false);
+    status.textContent = '✗ WRONG SIGNAL — DEMOGORGON IS NEAR';
+    status.className = 'status error';
+    document.getElementById('letterInput').value = '';
+  }
+}
+
+document.getElementById('letterInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkLetter();
+});
+
+// Автоматически uppercase при вводе
+document.getElementById('letterInput').addEventListener('input', e => {
+  e.target.value = e.target.value.toUpperCase();
+});
+
+showClue();
+</script>
+</body>
+</html>
